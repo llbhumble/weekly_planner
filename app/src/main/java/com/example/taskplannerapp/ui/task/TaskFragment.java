@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -14,6 +15,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.taskplannerapp.R;
 import com.example.taskplannerapp.data.TaskRepository;
+import com.example.taskplannerapp.utils.WeekUtils;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -25,11 +27,16 @@ public class TaskFragment extends Fragment implements VerticalWeekAdapter.OnDayC
     private RecyclerView recyclerWeek;
     private VerticalWeekAdapter adapter;
     private TaskRepository repo;
+    private TextView tvSelectedDate;
+
 
     private Calendar selectedCal = Calendar.getInstance();
     private SimpleDateFormat sdf = new SimpleDateFormat("dd MMM yyyy");
 
     private List<WeekDayVertical> weekList = new ArrayList<>();
+
+
+
 
     public TaskFragment() {}
 
@@ -51,6 +58,14 @@ public class TaskFragment extends Fragment implements VerticalWeekAdapter.OnDayC
         recyclerWeek = view.findViewById(R.id.recycler_week_vertical);
 
         recyclerWeek.setLayoutManager(new LinearLayoutManager(getContext()));
+
+        tvSelectedDate = view.findViewById(R.id.tvSelectedDate);
+
+        // Set default date (today)
+        tvSelectedDate.setText(
+                new java.text.SimpleDateFormat("dd MMM yyyy")
+                        .format(selectedCal.getTime())
+        );
 
         buildWeekData();
 
@@ -88,16 +103,26 @@ public class TaskFragment extends Fragment implements VerticalWeekAdapter.OnDayC
     private void openDatePicker() {
         new DatePickerDialog(
                 getContext(),
-                (v, y, m, d) -> {
-                    selectedCal.set(y, m, d);
-                    buildWeekData();
+                (v, year, month, dayOfMonth) -> {
+                    selectedCal.set(year, month, dayOfMonth);
+
+                    // update week
+                    weekList = WeekUtils.getWeekForDate(selectedCal);
                     adapter.updateWeek(weekList);
+
+                    // update TextView above Select Date button
+                    tvSelectedDate.setText(
+                            "Selected Date: " + new java.text.SimpleDateFormat("dd MMM yyyy")
+                                    .format(selectedCal.getTime())
+                    );
+
                 },
                 selectedCal.get(Calendar.YEAR),
                 selectedCal.get(Calendar.MONTH),
                 selectedCal.get(Calendar.DAY_OF_MONTH)
         ).show();
     }
+
 
     private void buildWeekData() {
         weekList.clear();

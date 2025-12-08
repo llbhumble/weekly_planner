@@ -8,6 +8,8 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
+import android.app.TimePickerDialog;
+import java.util.Calendar;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -76,16 +78,40 @@ public class AddTaskBottomSheet extends BottomSheetDialogFragment {
         etDetails = view.findViewById(R.id.etTaskDetails);
         etTime    = view.findViewById(R.id.etTaskTime);
 
+        etTime.setFocusable(false);
+        etTime.setOnClickListener(v -> openTimePicker());
+
         tvSelectedDate = view.findViewById(R.id.tvSelectedDate);
+        long displayDate = (dateMillis == 0) ? System.currentTimeMillis() : dateMillis;
+
         tvSelectedDate.setText(
-                new java.text.SimpleDateFormat("dd MMM yyyy")
-                        .format(dateMillis)
+                new java.text.SimpleDateFormat("dd MMM yyyy").format(displayDate)
         );
+
+
 
         btnSave = view.findViewById(R.id.btnSaveTask);
         btnSave.setOnClickListener(v -> saveTask());
 
         return view;
+    }
+    private void openTimePicker() {
+        Calendar now = Calendar.getInstance();
+        int hour = now.get(Calendar.HOUR_OF_DAY);
+        int minute = now.get(Calendar.MINUTE);
+
+        TimePickerDialog dialog = new TimePickerDialog(
+                getContext(),
+                (view, hourOfDay, minuteOfHour) -> {
+                    // Format time: 09:05
+                    String formatted = String.format("%02d:%02d", hourOfDay, minuteOfHour);
+                    etTime.setText(formatted);
+                },
+                hour,
+                minute,
+                true // 24 hour format
+        );
+        dialog.show();
     }
 
     private void saveTask() {
