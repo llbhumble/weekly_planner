@@ -1,0 +1,13 @@
+<resources>
+
+    <style name="AppTheme" parent="Theme.Material3.Light.NoActionBar" />
+
+    <style name="AppBottomSheetTheme" parent="Theme.Design.Light.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/AppBottomSheetStyle</item>
+    </style>
+
+    <style name="AppBottomSheetStyle" parent="Widget.Design.BottomSheet.Modal">
+        <item name="android:background">@android:color/transparent</item>
+    </style>
+
+</resources>

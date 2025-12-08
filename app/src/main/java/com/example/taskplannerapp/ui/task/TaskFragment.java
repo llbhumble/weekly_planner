@@ -1,152 +1,133 @@
 package com.example.taskplannerapp.ui.task;
 
 import android.app.DatePickerDialog;
-import android.database.Cursor;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.taskplannerapp.R;
-import com.example.taskplannerapp.data.Task;
 import com.example.taskplannerapp.data.TaskRepository;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.Date;
 import java.util.List;
-import java.util.Locale;
 
-public class TaskFragment extends Fragment {
+public class TaskFragment extends Fragment implements VerticalWeekAdapter.OnDayClickListener {
 
-    TextView tvSelectedDate;
-    Button btnChooseDate;
-    LinearLayout weekVerticalLayout;
-    RecyclerView recyclerTasks;
+    private RecyclerView recyclerWeek;
+    private VerticalWeekAdapter adapter;
+    private TaskRepository repo;
 
-    Calendar selectedCal;
-    TaskRepository repo;
-    TaskAdapter taskAdapter;
-    List<Task> taskList = new ArrayList<>();
+    private Calendar selectedCal = Calendar.getInstance();
+    private SimpleDateFormat sdf = new SimpleDateFormat("dd MMM yyyy");
 
+    private List<WeekDayVertical> weekList = new ArrayList<>();
+
+    public TaskFragment() {}
+
+    @Nullable
     @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container,
-                             Bundle savedInstanceState) {
-        View v = inflater.inflate(R.layout.fragment_task, container, false);
-
-        tvSelectedDate = v.findViewById(R.id.tvSelectedDate);
-        btnChooseDate = v.findViewById(R.id.btnChooseDate);
-        weekVerticalLayout = v.findViewById(R.id.weekVerticalLayout);
-        recyclerTasks = v.findViewById(R.id.recyclerTasks);
-
-        selectedCal = Calendar.getInstance();
-        repo = new TaskRepository(getContext());
-
-        setupRecyclerView();
-        updateSelectedDateText();
-        generateWeekLayout();
-        loadTasksForDate();
-
-        btnChooseDate.setOnClickListener(view -> openDatePicker());
-
-        return v;
+    public View onCreateView(@NonNull LayoutInflater inflater,
+                             @Nullable ViewGroup container,
+                             @Nullable Bundle savedInstanceState) {
+        return inflater.inflate(R.layout.fragment_task, container, false);
     }
 
-    private void setupRecyclerView() {
-        taskAdapter = new TaskAdapter(getContext(), taskList, task -> {
-            repo.deleteTask(task.getId());
-            loadTasksForDate();
-        });
-        recyclerTasks.setLayoutManager(new LinearLayoutManager(getContext()));
-        recyclerTasks.setAdapter(taskAdapter);
+    @Override
+    public void onViewCreated(@NonNull View view,
+                              @Nullable Bundle savedInstanceState) {
+
+        super.onViewCreated(view, savedInstanceState);
+
+        repo = new TaskRepository(requireContext());
+        recyclerWeek = view.findViewById(R.id.recycler_week_vertical);
+
+        recyclerWeek.setLayoutManager(new LinearLayoutManager(getContext()));
+
+        buildWeekData();
+
+        adapter = new VerticalWeekAdapter(
+                requireContext(),
+                weekList,
+                this      // OnDayClickListener
+        );
+
+        recyclerWeek.setAdapter(adapter);
+
+        // DATE PICKER BUTTON
+        View btnSelectDate = view.findViewById(R.id.btnChooseDate);
+        if (btnSelectDate != null) {
+            btnSelectDate.setOnClickListener(v -> openDatePicker());
+        }
+
+        // ADD TASK BUTTON (FloatingActionButton or normal button)
+        View btnAdd = view.findViewById(R.id.btnSaveTask);
+        if (btnAdd != null) {
+            btnAdd.setOnClickListener(v ->
+                    openAddTaskSheet(selectedCal.getTimeInMillis())
+            );
+        }
+    }
+
+    private void openAddTaskSheet(long dateMillis) {
+        AddTaskBottomSheet.newInstance(
+                dateMillis,
+                repo,
+                () -> {}   // optional callback
+        ).show(getParentFragmentManager(), "AddTaskSheet");
     }
 
     private void openDatePicker() {
-        DatePickerDialog dialog = new DatePickerDialog(getContext(),
-                (view, year, month, day) -> {
-                    selectedCal.set(year, month, day);
-                    updateSelectedDateText();
-                    generateWeekLayout();
-                    loadTasksForDate();
+        new DatePickerDialog(
+                getContext(),
+                (v, y, m, d) -> {
+                    selectedCal.set(y, m, d);
+                    buildWeekData();
+                    adapter.updateWeek(weekList);
                 },
                 selectedCal.get(Calendar.YEAR),
                 selectedCal.get(Calendar.MONTH),
-                selectedCal.get(Calendar.DAY_OF_MONTH));
-        dialog.getDatePicker().setMinDate(System.currentTimeMillis());
-        dialog.show();
+                selectedCal.get(Calendar.DAY_OF_MONTH)
+        ).show();
     }
 
-    private void updateSelectedDateText() {
-        SimpleDateFormat sdf = new SimpleDateFormat("dd MMM yyyy • EEEE", Locale.US);
-        tvSelectedDate.setText(sdf.format(selectedCal.getTime()));
-    }
-
-    private void generateWeekLayout() {
-        List<WeekDayVertical> weekDays = new ArrayList<>();
+    private void buildWeekData() {
+        weekList.clear();
         Calendar cal = (Calendar) selectedCal.clone();
 
-        // Go to Monday
-        while (cal.get(Calendar.DAY_OF_WEEK) != Calendar.MONDAY) {
-            cal.add(Calendar.DAY_OF_MONTH, -1);
-        }
-
-        SimpleDateFormat sdfDate = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
-        SimpleDateFormat sdfDay = new SimpleDateFormat("EEE", Locale.US);
+        int dayOfWeek = cal.get(Calendar.DAY_OF_WEEK); // Sun = 1
+        int mondayOffset = (dayOfWeek == Calendar.SUNDAY) ? -6 : (Calendar.MONDAY - dayOfWeek);
+        cal.add(Calendar.DAY_OF_MONTH, mondayOffset);
 
         for (int i = 0; i < 7; i++) {
-            weekDays.add(new WeekDayVertical(sdfDay.format(cal.getTime()), sdfDate.format(cal.getTime()), new ArrayList<>()));
+            long dateMillis = cal.getTimeInMillis();
+
+            String dayName = new SimpleDateFormat("EEE").format(cal.getTime());
+            String dateString = new SimpleDateFormat("dd MMM").format(cal.getTime());
+
+            boolean selected = (dateMillis == selectedCal.getTimeInMillis());
+
+            weekList.add(new WeekDayVertical(dayName, dateString, dateMillis, selected));
             cal.add(Calendar.DAY_OF_MONTH, 1);
         }
-
-        weekVerticalLayout.removeAllViews();
-        VerticalWeekAdapter adapter = new VerticalWeekAdapter(weekDays, day -> {
-            try {
-                SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
-                Date d = sdf.parse(day.getDate());
-                selectedCal.setTime(d);
-                updateSelectedDateText();
-                loadTasksForDate();
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        });
-
-        // Create RecyclerView dynamically inside LinearLayout
-        RecyclerView rv = new RecyclerView(getContext());
-        rv.setLayoutManager(new LinearLayoutManager(getContext()));
-        rv.setAdapter(adapter);
-        weekVerticalLayout.addView(rv);
     }
 
-    private void loadTasksForDate() {
-        taskList.clear();
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
-        String date = sdf.format(selectedCal.getTime());
+    @Override
+    public void onDayClick(WeekDayVertical day) {
 
-        Cursor cursor = repo.getTasks(date);
-        while (cursor.moveToNext()) {
-            taskList.add(new Task(
-                    cursor.getInt(cursor.getColumnIndexOrThrow("id")),
-                    cursor.getString(cursor.getColumnIndexOrThrow("title")),
-                    cursor.getString(cursor.getColumnIndexOrThrow("details")),
-                    cursor.getString(cursor.getColumnIndexOrThrow("time")),
-                    cursor.getString(cursor.getColumnIndexOrThrow("date")),
-                    cursor.getString(cursor.getColumnIndexOrThrow("mood"))
-            ));
-        }
-        cursor.close();
-        taskAdapter.notifyDataSetChanged();
-    }
+        selectedCal.setTimeInMillis(day.getDateMillis());
+        buildWeekData();
+        adapter.updateWeek(weekList);
 
-    private void openAddTaskSheet() {
-        AddTaskBottomSheet.show(getContext(), selectedCal.getTime(), repo, this::loadTasksForDate);
+        // 🔥 OPEN SLIDE-UP BOTTOM SHEET ON CLICK
+        openAddTaskSheet(day.getDateMillis());
     }
 }

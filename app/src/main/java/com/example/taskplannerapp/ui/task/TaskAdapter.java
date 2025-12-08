@@ -8,6 +8,7 @@ import android.widget.ImageButton;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.taskplannerapp.R;
@@ -21,50 +22,64 @@ public class TaskAdapter extends RecyclerView.Adapter<TaskAdapter.ViewHolder> {
         void onDelete(Task task);
     }
 
-    private Context context;
+    private final Context context;
     private List<Task> taskList;
-    private OnTaskDeleteListener listener;
 
-    public TaskAdapter(Context context, List<Task> taskList, OnTaskDeleteListener listener) {
+
+    private OnTaskSaveListener listener;
+
+
+
+
+    public TaskAdapter(Context context, List<Task> taskList, OnTaskSaveListener listener) {
         this.context = context;
         this.taskList = taskList;
-        this.listener = listener;
+
     }
+    public interface OnTaskSaveListener {
+        void onSave(Task task);
+    }
+
 
     public static class ViewHolder extends RecyclerView.ViewHolder {
         TextView tvTitle, tvDetails, tvTime;
-        ImageButton btnDelete;
+        ImageButton btnSave;
 
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
             tvTitle = itemView.findViewById(R.id.tvTaskTitle);
             tvDetails = itemView.findViewById(R.id.tvTaskDetails);
             tvTime = itemView.findViewById(R.id.tvTaskTime);
-            btnDelete = itemView.findViewById(R.id.btnDeleteTask);
+            btnSave = itemView.findViewById(R.id.btnSaveTask);
         }
     }
 
     @NonNull
     @Override
     public TaskAdapter.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View view = LayoutInflater.from(context).inflate(R.layout.item_task, parent, false);
+        View view = LayoutInflater.from(context)
+                .inflate(R.layout.item_task, parent, false);
         return new ViewHolder(view);
     }
 
     @Override
     public void onBindViewHolder(@NonNull TaskAdapter.ViewHolder holder, int position) {
         Task task = taskList.get(position);
+
         holder.tvTitle.setText(task.getTitle());
         holder.tvDetails.setText(task.getDetails());
         holder.tvTime.setText(task.getTime());
 
-        // Set title color: green if done, red if not (optional: use task.getMood or done flag)
-        // For now, default black
-        holder.tvTitle.setTextColor(context.getResources().getColor(android.R.color.black));
+        // Optional: Color based on done or not
+        int titleColor = ContextCompat.getColor(context,
+                task.isDone() ? android.R.color.holo_green_dark : android.R.color.black
+        );
+        holder.tvTitle.setTextColor(titleColor);
 
-        holder.btnDelete.setOnClickListener(v -> {
+
+        holder.btnSave.setOnClickListener(v -> {
             if (listener != null) {
-                listener.onDelete(task);
+                listener.onSave(task);
             }
         });
     }
@@ -72,5 +87,10 @@ public class TaskAdapter extends RecyclerView.Adapter<TaskAdapter.ViewHolder> {
     @Override
     public int getItemCount() {
         return taskList.size();
+    }
+
+    public void updateTasks(List<Task> newList) {
+        this.taskList = newList;
+        notifyDataSetChanged();
     }
 }

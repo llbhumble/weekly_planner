@@ -39,10 +39,10 @@
     </LinearLayout>
 
     <ImageButton
-        android:id="@+id/btnDeleteTask"
+        android:id="@+id/btnSaveTask"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:src="@drawable/ic_delete"
+        android:text="@string/save_task"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/delete_task"/>
 

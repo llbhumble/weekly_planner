@@ -4,6 +4,7 @@
     <string name="previousWeek">Previous Week</string>
     <string name="nextWeek">Next Week</string>
     <string name="mon">Mon</string>
+    <string name="tasks">Tasks</string>
     <string name="task_title">Task Title</string>
     <string name="details">Details</string>
     <string name="select_time">Select Time</string>
@@ -11,4 +12,5 @@
     <string name="delete_task">Delete Task</string>
     <string name="eight_am">8 AM</string>
     <string name="time_eight_am">Time (e.g., 08:00 AM)</string>
+    <string name="day">18 October 2025</string>
 </resources>

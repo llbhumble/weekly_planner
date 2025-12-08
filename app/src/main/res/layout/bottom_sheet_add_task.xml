@@ -1,41 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:orientation="vertical"
-    android:padding="16dp"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="20dp"
+    android:background="@android:color/white">
+
+    <TextView
+        android:id="@+id/tvSelectedDate"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/select_time"
+        android:textSize="16sp"
+        android:textColor="@android:color/black"
+        android:paddingBottom="10dp"/>
 
     <EditText
         android:id="@+id/etTaskTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:inputType="text"
-        android:hint="@string/task_title"
-        android:autofillHints=""/>
+        android:hint="@string/task_title"/>
 
     <EditText
-        android:id="@+id/etTaskDetail"
+        android:id="@+id/etTaskDetails"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:hint="@string/details"
-        android:inputType="text"
-        android:autofillHints=""
-        android:layout_marginTop="8dp"/>
+        android:layout_marginTop="10dp"/>
 
     <EditText
         android:id="@+id/etTaskTime"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:inputType="datetime"
-        android:hint="@string/time_eight_am"
-        android:autofillHints=""
-        android:layout_marginTop="8dp"/>
+        android:hint="time"
+        android:layout_marginTop="10dp"/>
 
     <Button
         android:id="@+id/btnSaveTask"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/save_task"
-        android:layout_marginTop="16dp"/>
+        android:text="Save Task"
+        android:layout_marginTop="20dp"/>
 
 </LinearLayout>

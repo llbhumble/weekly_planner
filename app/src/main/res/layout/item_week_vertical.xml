@@ -1,26 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:orientation="vertical"
+    android:id="@+id/container_day_vertical"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:padding="8dp"
-    android:background="?attr/selectableItemBackground">
+    android:layout_height="48dp"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:padding="12dp"
+    android:background="@android:color/transparent">
 
     <TextView
-        android:id="@+id/tvDayVertical"
-        android:layout_width="wrap_content"
+        android:id="@+id/tvDayNameVertical"
+        android:layout_width="0dp"
+        android:layout_weight="1"
         android:layout_height="wrap_content"
         android:text="Mon"
         android:textSize="16sp"
-        android:textColor="@color/black"
-        android:textStyle="bold"/>
+        android:textStyle="bold" />
 
     <TextView
         android:id="@+id/tvDateVertical"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="18"
-        android:textSize="14sp"
-        android:textColor="@color/gray"/>
+        android:textSize="16sp" />
 
 </LinearLayout>

@@ -1,48 +1,109 @@
 package com.example.taskplannerapp.ui.task;
 
-import android.content.Context;
+import android.os.Bundle;
+import android.text.TextUtils;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.Toast;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.example.taskplannerapp.R;
+import com.example.taskplannerapp.data.Task;
 import com.example.taskplannerapp.data.TaskRepository;
-import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.Locale;
+public class AddTaskBottomSheet extends BottomSheetDialogFragment {
 
-public class AddTaskBottomSheet {
+    private static final String ARG_DATE = "arg_date";
 
-    public static void show(Context context, Date selectedDate, TaskRepository repo, Runnable onSaved) {
-        BottomSheetDialog dialog = new BottomSheetDialog(context);
-        View view = View.inflate(context, R.layout.bottom_sheet_add_task, null);
+    private long dateMillis;
+    private TaskRepository repo;
+    private Runnable onSavedCallback;
 
-        EditText etTitle = view.findViewById(R.id.etTaskTitle);
-        EditText etDetail = view.findViewById(R.id.etTaskDetail);
-        EditText etTime = view.findViewById(R.id.etTaskTime);
-        Button btnSave = view.findViewById(R.id.btnSaveTask);
+    private EditText etTitle, etDetails, etTime;
+    private TextView tvSelectedDate;
+    private Button btnSave;
 
-        btnSave.setOnClickListener(v -> {
-            String title = etTitle.getText().toString();
-            String details = etDetail.getText().toString();
-            String time = etTime.getText().toString();
+    // ---------------------------------------------------
+    //   CREATE INSTANCE OF BOTTOM SHEET (SAFE METHOD)
+    // ---------------------------------------------------
+    public static AddTaskBottomSheet newInstance(long dateMillis,
+                                                 TaskRepository repo,
+                                                 Runnable callback) {
 
-            if (title.isEmpty()) {
-                Toast.makeText(context, "Title required", Toast.LENGTH_SHORT).show();
-                return;
-            }
+        AddTaskBottomSheet sheet = new AddTaskBottomSheet();
 
-            SimpleDateFormat df = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
-            repo.addTask(title, details, time, df.format(selectedDate), null);
+        Bundle args = new Bundle();
+        args.putLong(ARG_DATE, dateMillis);
+        sheet.setArguments(args);
 
-            dialog.dismiss();
-            onSaved.run();
-        });
+        sheet.repo = repo;
+        sheet.onSavedCallback = callback;
 
-        dialog.setContentView(view);
-        dialog.show();
+        return sheet;
+    }
+
+    // ---------------------------------------------------
+    // FORCE MATERIAL SLIDE-UP STYLE
+    // ---------------------------------------------------
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        dateMillis = getArguments().getLong(ARG_DATE);
+
+        // This FIXES slide-up animation
+        setStyle(STYLE_NORMAL, R.style.AppBottomSheetTheme);
+    }
+
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater,
+                             @Nullable ViewGroup container,
+                             @Nullable Bundle savedInstanceState) {
+
+        View view = inflater.inflate(
+                R.layout.bottom_sheet_add_task,
+                container,
+                false
+        );
+
+        etTitle   = view.findViewById(R.id.etTaskTitle);
+        etDetails = view.findViewById(R.id.etTaskDetails);
+        etTime    = view.findViewById(R.id.etTaskTime);
+
+        tvSelectedDate = view.findViewById(R.id.tvSelectedDate);
+        tvSelectedDate.setText(
+                new java.text.SimpleDateFormat("dd MMM yyyy")
+                        .format(dateMillis)
+        );
+
+        btnSave = view.findViewById(R.id.btnSaveTask);
+        btnSave.setOnClickListener(v -> saveTask());
+
+        return view;
+    }
+
+    private void saveTask() {
+        String title   = etTitle.getText().toString().trim();
+        String details = etDetails.getText().toString().trim();
+        String time    = etTime.getText().toString().trim();
+
+        
+        if (TextUtils.isEmpty(title)) {
+            etTitle.setError("Title required");
+            return;
+        }
+
+        Task task = new Task(title, details, time, false, dateMillis, "");
+        repo.insertTask(task);
+
+        if (onSavedCallback != null) onSavedCallback.run();
+
+        dismiss();
     }
 }
