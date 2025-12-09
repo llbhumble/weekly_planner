@@ -102,8 +102,10 @@ public class TaskFragment extends Fragment implements VerticalWeekAdapter.OnDayC
 
     // Inside TaskFragment.java
 
+    // Inside TaskFragment.java
+
     private void openDatePicker() {
-        // 1. Get today's date at midnight
+        // 1. Get today's date at midnight for disabling past dates
         final Calendar today = Calendar.getInstance();
         today.set(Calendar.HOUR_OF_DAY, 0);
         today.set(Calendar.MINUTE, 0);
@@ -113,17 +115,19 @@ public class TaskFragment extends Fragment implements VerticalWeekAdapter.OnDayC
         DatePickerDialog dialog = new DatePickerDialog(
                 getContext(),
                 (v, year, month, dayOfMonth) -> {
+                    // When a new date is selected:
                     selectedCal.set(year, month, dayOfMonth);
 
-
+                    // 2. Trigger the comprehensive update method
+                    updateWeekData();
                 },
                 selectedCal.get(Calendar.YEAR),
                 selectedCal.get(Calendar.MONTH),
                 selectedCal.get(Calendar.DAY_OF_MONTH)
         );
 
-        // 2. CRITICAL STEP: Set the minimum date allowed
-        dialog.getDatePicker().setMinDate(today.getTimeInMillis()); // Disables past days
+        // 3. Set the minimum date allowed (disables past days)
+        dialog.getDatePicker().setMinDate(today.getTimeInMillis());
 
         dialog.show();
     }
@@ -148,7 +152,26 @@ public class TaskFragment extends Fragment implements VerticalWeekAdapter.OnDayC
             cal.add(Calendar.DAY_OF_MONTH, 1);
         }
     }
+// Inside TaskFragment.java
 
+    /** Wrapper method to generate week data and update the UI elements. */
+    private void updateWeekData() {
+        // 1. Rebuild the list of 7 days (including fetching tasks)
+        buildWeekData();
+
+        // 2. Update the vertical RecyclerView adapter
+        adapter.updateWeek(weekList); // Call updateWeek to refresh the adapter
+
+        // 3. Update the TextView header to reflect the selected date
+        updateSelectedDateText();
+    }
+
+    private void updateSelectedDateText() {
+        // Uses the selectedCal field which was updated by the DatePicker
+        tvSelectedDate.setText(
+                "Selected Date: " + sdf.format(selectedCal.getTime())
+        );
+    }
     @Override
     public void onDayClick(WeekDayVertical day) {
 
