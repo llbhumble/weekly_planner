@@ -9,10 +9,14 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.taskplannerapp.R;
+import com.example.taskplannerapp.data.Task;
 
+import java.util.Calendar;
+import java.util.Date;
 import java.util.List;
 
 public class VerticalWeekAdapter extends RecyclerView.Adapter<VerticalWeekAdapter.ViewHolder> {
@@ -21,9 +25,9 @@ public class VerticalWeekAdapter extends RecyclerView.Adapter<VerticalWeekAdapte
         void onDayClick(WeekDayVertical day);
     }
 
-    private Context context;
+    private final Context context;
     private List<WeekDayVertical> weekList;
-    private OnDayClickListener listener;
+    private final OnDayClickListener listener;
 
     public VerticalWeekAdapter(Context context,
                                List<WeekDayVertical> weekList,
@@ -49,17 +53,46 @@ public class VerticalWeekAdapter extends RecyclerView.Adapter<VerticalWeekAdapte
         holder.tvDayName.setText(day.getDayName());
         holder.tvDate.setText(day.getDateString());
 
-        // highlight selected date
+        // --- Logic to Disable Past Days ---
+        final Calendar today = Calendar.getInstance();
+        today.set(Calendar.HOUR_OF_DAY, 0);
+        today.set(Calendar.MINUTE, 0);
+        today.set(Calendar.SECOND, 0);
+        today.set(Calendar.MILLISECOND, 0);
+
+        // Check if the item date is strictly before midnight today
+        boolean isPastDate = day.getDateMillis() < today.getTimeInMillis();
+
+        // 1. Set Visual State (Highlighting and Disabling)
         if (day.isSelected()) {
-            holder.container.setBackgroundColor(context.getColor(R.color.light_yellow));
-        } else {
+            // Selected state takes priority
+            holder.container.setBackgroundColor(ContextCompat.getColor(context, R.color.light_yellow));
+            holder.container.setAlpha(1.0f);
+        } else if (isPastDate) {
+            // Past date state
             holder.container.setBackgroundColor(Color.TRANSPARENT);
+            holder.container.setAlpha(0.4f); // Dim the past day
+        } else {
+            // Future or current day (not selected)
+            holder.container.setBackgroundColor(Color.TRANSPARENT);
+            holder.container.setAlpha(1.0f);
         }
 
-        // click
-        holder.itemView.setOnClickListener(v -> {
-            if (listener != null) listener.onDayClick(day);
-        });
+        // 2. Set Clickability
+        if (isPastDate) {
+            holder.itemView.setOnClickListener(null); // Disable click handler
+            holder.itemView.setClickable(false);
+            holder.itemView.setFocusable(false);
+        } else {
+            // Enable click for today and future days
+            holder.itemView.setOnClickListener(v -> {
+                if (listener != null) listener.onDayClick(day);
+            });
+            holder.itemView.setClickable(true);
+            holder.itemView.setFocusable(true);
+        }
+
+
     }
 
     @Override
@@ -67,7 +100,6 @@ public class VerticalWeekAdapter extends RecyclerView.Adapter<VerticalWeekAdapte
         return weekList.size();
     }
 
-    // when week changes (DatePicker or clicking)
     public void updateWeek(List<WeekDayVertical> newList) {
         this.weekList = newList;
         notifyDataSetChanged();
@@ -77,6 +109,7 @@ public class VerticalWeekAdapter extends RecyclerView.Adapter<VerticalWeekAdapte
 
         LinearLayout container;
         TextView tvDayName, tvDate;
+        LinearLayout tasksContainer;
 
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -84,6 +117,7 @@ public class VerticalWeekAdapter extends RecyclerView.Adapter<VerticalWeekAdapte
             container = itemView.findViewById(R.id.container_day_vertical);
             tvDayName = itemView.findViewById(R.id.tvDayNameVertical);
             tvDate = itemView.findViewById(R.id.tvDateVertical);
+
         }
     }
 }

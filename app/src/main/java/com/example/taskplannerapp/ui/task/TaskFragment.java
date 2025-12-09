@@ -100,29 +100,33 @@ public class TaskFragment extends Fragment implements VerticalWeekAdapter.OnDayC
         ).show(getParentFragmentManager(), "AddTaskSheet");
     }
 
+    // Inside TaskFragment.java
+
     private void openDatePicker() {
-        new DatePickerDialog(
+        // 1. Get today's date at midnight
+        final Calendar today = Calendar.getInstance();
+        today.set(Calendar.HOUR_OF_DAY, 0);
+        today.set(Calendar.MINUTE, 0);
+        today.set(Calendar.SECOND, 0);
+        today.set(Calendar.MILLISECOND, 0);
+
+        DatePickerDialog dialog = new DatePickerDialog(
                 getContext(),
                 (v, year, month, dayOfMonth) -> {
                     selectedCal.set(year, month, dayOfMonth);
 
-                    // update week
-                    weekList = WeekUtils.getWeekForDate(selectedCal);
-                    adapter.updateWeek(weekList);
-
-                    // update TextView above Select Date button
-                    tvSelectedDate.setText(
-                            "Selected Date: " + new java.text.SimpleDateFormat("dd MMM yyyy")
-                                    .format(selectedCal.getTime())
-                    );
 
                 },
                 selectedCal.get(Calendar.YEAR),
                 selectedCal.get(Calendar.MONTH),
                 selectedCal.get(Calendar.DAY_OF_MONTH)
-        ).show();
-    }
+        );
 
+        // 2. CRITICAL STEP: Set the minimum date allowed
+        dialog.getDatePicker().setMinDate(today.getTimeInMillis()); // Disables past days
+
+        dialog.show();
+    }
 
     private void buildWeekData() {
         weekList.clear();

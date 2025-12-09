@@ -1,5 +1,6 @@
 package com.example.taskplannerapp.ui.home;
 
+import com.example.taskplannerapp.data.Task;
 import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;

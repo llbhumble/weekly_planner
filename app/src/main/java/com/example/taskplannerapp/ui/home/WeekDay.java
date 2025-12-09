@@ -1,5 +1,6 @@
 package com.example.taskplannerapp.ui.home;
 
+import com.example.taskplannerapp.data.Task;
 import java.util.List;
 
 public class WeekDay {
