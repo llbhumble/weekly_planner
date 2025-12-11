@@ -1,64 +1,54 @@
 package com.example.taskplannerapp.ui.task;
 
 import android.content.Context;
+import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
+import android.widget.CheckBox;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.taskplannerapp.R;
 import com.example.taskplannerapp.data.Task;
+import com.example.taskplannerapp.data.TaskRepository;
 
 import java.util.List;
 
 public class TaskAdapter extends RecyclerView.Adapter<TaskAdapter.ViewHolder> {
 
-    public interface OnTaskDeleteListener {
-        void onDelete(Task task);
-    }
-
     private final Context context;
     private List<Task> taskList;
+    private final TaskRepository repository;
 
-
-    private OnTaskSaveListener listener;
-
-
-
-
-    public TaskAdapter(Context context, List<Task> taskList, OnTaskSaveListener listener) {
+    public TaskAdapter(Context context, List<Task> taskList, TaskRepository repository) {
         this.context = context;
         this.taskList = taskList;
-
+        this.repository = repository;
     }
-    public interface OnTaskSaveListener {
-        void onSave(Task task);
-    }
-
 
     public static class ViewHolder extends RecyclerView.ViewHolder {
+        LinearLayout container;
+        CheckBox cbDone;
         TextView tvTitle, tvDetails, tvTime;
-        ImageButton btnSave;
 
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
+            container = itemView.findViewById(R.id.container_task);
+            cbDone = itemView.findViewById(R.id.cbTaskDone);
             tvTitle = itemView.findViewById(R.id.tvTaskTitle);
             tvDetails = itemView.findViewById(R.id.tvTaskDetails);
             tvTime = itemView.findViewById(R.id.tvTaskTime);
-            btnSave = itemView.findViewById(R.id.btnSaveTask);
         }
     }
 
     @NonNull
     @Override
     public TaskAdapter.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View view = LayoutInflater.from(context)
-                .inflate(R.layout.item_task, parent, false);
+        View view = LayoutInflater.from(context).inflate(R.layout.item_task, parent, false);
         return new ViewHolder(view);
     }
 
@@ -67,28 +57,33 @@ public class TaskAdapter extends RecyclerView.Adapter<TaskAdapter.ViewHolder> {
         Task task = taskList.get(position);
 
         holder.tvTitle.setText(task.getTitle());
-        holder.tvDetails.setText(task.getDetails());
-        holder.tvTime.setText(task.getTime());
+        holder.tvDetails.setText(task.getDetails() == null ? "" : task.getDetails());
+        holder.tvTime.setText(task.getTime() == null ? "" : task.getTime());
+        holder.cbDone.setOnCheckedChangeListener(null); // remove old listener
+        holder.cbDone.setChecked(task.isDone());
 
-        // Optional: Color based on done or not
-        int titleColor = ContextCompat.getColor(context,
-                task.isDone() ? android.R.color.holo_green_dark : android.R.color.black
-        );
-        holder.tvTitle.setTextColor(titleColor);
+        // background color: green for done, red for undone
+        holder.container.setBackgroundColor(task.isDone() ? Color.parseColor("#C8E6C9") : Color.parseColor("#FFCDD2"));
 
+        // when checkbox toggled, update DB and UI immediately
+        holder.cbDone.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            // update model
+            task.setDone(isChecked);
 
-        holder.btnSave.setOnClickListener(v -> {
-            if (listener != null) {
-                listener.onSave(task);
-            }
+            // persist
+            repository.setTaskDone(task.getId(), isChecked);
+
+            // update background
+            holder.container.setBackgroundColor(isChecked ? Color.parseColor("#C8E6C9") : Color.parseColor("#FFCDD2"));
         });
     }
 
     @Override
     public int getItemCount() {
-        return taskList.size();
+        return taskList == null ? 0 : taskList.size();
     }
 
+    // update list and refresh
     public void updateTasks(List<Task> newList) {
         this.taskList = newList;
         notifyDataSetChanged();

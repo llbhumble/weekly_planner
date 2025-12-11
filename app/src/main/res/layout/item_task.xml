@@ -1,13 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/container_task"
     android:orientation="horizontal"
-    android:padding="8dp"
+    android:padding="12dp"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?attr/selectableItemBackground">
+    android:gravity="center_vertical">
+
+    <CheckBox
+        android:id="@+id/cbTaskDone"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"/>
 
     <LinearLayout
         android:orientation="vertical"
+        android:layout_marginStart="10dp"
         android:layout_width="0dp"
         android:layout_weight="1"
         android:layout_height="wrap_content">
@@ -16,34 +23,25 @@
             android:id="@+id/tvTaskTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/task_title"
+            android:text="Task Title"
             android:textSize="16sp"
-            android:textColor="@color/black"
             android:textStyle="bold"/>
 
         <TextView
             android:id="@+id/tvTaskDetails"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/details"
+            android:text="Details"
             android:textSize="14sp"
-            android:textColor="@color/gray"/>
+            android:layout_marginTop="2dp"/>
 
         <TextView
             android:id="@+id/tvTaskTime"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/eight_am"
-            android:textSize="14sp"
-            android:textColor="@color/gray"/>
+            android:text="10:00 AM"
+            android:textSize="13sp"
+            android:layout_marginTop="2dp"/>
     </LinearLayout>
-
-    <ImageButton
-        android:id="@+id/btnSaveTask"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/save_task"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="@string/delete_task"/>
 
 </LinearLayout>
