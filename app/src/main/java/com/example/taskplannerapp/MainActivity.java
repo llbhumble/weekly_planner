@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.view.MenuItem;
 
 import com.example.taskplannerapp.ui.home.HomeFragment;
+import com.example.taskplannerapp.ui.mood.MoodFragment;
 import com.example.taskplannerapp.ui.task.TaskFragment;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
@@ -33,8 +34,11 @@ public class MainActivity extends AppCompatActivity {
             if (id == R.id.nav_home) {
                 selected = new HomeFragment();
             } else if (id == R.id.nav_task) {
-                selected = new TaskFragment();  // <-- GO TO TASK PAGE
+                selected = new TaskFragment();
+            } else if (id==R.id.nav_mood){
+                selected=new MoodFragment();
             }
+
 
             return loadFragment(selected);
         });

@@ -10,4 +10,9 @@
         android:title="Task"
         android:icon="@drawable/ic_task" />
 
+    <item
+        android:id="@+id/nav_mood"
+        android:title="Mood"
+        android:icon="@drawable/ic_mood" />
+
 </menu>
