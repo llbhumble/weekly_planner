@@ -24,6 +24,10 @@ public class TaskAdapter extends RecyclerView.Adapter<TaskAdapter.ViewHolder> {
     private List<Task> taskList;
     private final TaskRepository repository;
 
+    // Define colors as constants for cleanliness and efficiency
+    private final int doneColor = Color.parseColor("#C8E6C9"); // Light Green
+    private final int undoneColor = Color.parseColor("#FFCDD2"); // Light Red
+
     public TaskAdapter(Context context, List<Task> taskList, TaskRepository repository) {
         this.context = context;
         this.taskList = taskList;
@@ -54,27 +58,33 @@ public class TaskAdapter extends RecyclerView.Adapter<TaskAdapter.ViewHolder> {
 
     @Override
     public void onBindViewHolder(@NonNull TaskAdapter.ViewHolder holder, int position) {
+        // Use position to safely retrieve the task
         Task task = taskList.get(position);
 
         holder.tvTitle.setText(task.getTitle());
         holder.tvDetails.setText(task.getDetails() == null ? "" : task.getDetails());
         holder.tvTime.setText(task.getTime() == null ? "" : task.getTime());
-        holder.cbDone.setOnCheckedChangeListener(null); // remove old listener
+
+        // Remove old listener before setting checked state to avoid unwanted triggers
+        holder.cbDone.setOnCheckedChangeListener(null);
         holder.cbDone.setChecked(task.isDone());
 
-        // background color: green for done, red for undone
-        holder.container.setBackgroundColor(task.isDone() ? Color.parseColor("#C8E6C9") : Color.parseColor("#FFCDD2"));
+        // Set initial background color based on current done state
+        holder.container.setBackgroundColor(task.isDone() ? doneColor : undoneColor);
 
-        // when checkbox toggled, update DB and UI immediately
+        // Listener for state change
         holder.cbDone.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            // update model
+
+            // 1. Update the local model immediately
             task.setDone(isChecked);
 
-            // persist
-            repository.setTaskDone(task.getId(), isChecked);
+            // 2. Update the background color immediately (UI Thread is safe)
+            holder.container.setBackgroundColor(isChecked ? doneColor : undoneColor);
 
-            // update background
-            holder.container.setBackgroundColor(isChecked ? Color.parseColor("#C8E6C9") : Color.parseColor("#FFCDD2"));
+            // 3. Persist to database on a separate thread (CRITICAL FIX)
+            new Thread(() -> {
+                repository.setTaskDone(task.getId(), isChecked);
+            }).start();
         });
     }
 

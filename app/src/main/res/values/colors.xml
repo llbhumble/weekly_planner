@@ -6,4 +6,6 @@
     <color name="green">#00FF00</color>
     <color name="red">#FF0000</color>
     <color name="light_yellow">#FFFFE0</color>
+    <color name="task_done_green">#E8F5E9</color>
+    <color name="task_undone_red">#FFEBEE</color>
 </resources>
