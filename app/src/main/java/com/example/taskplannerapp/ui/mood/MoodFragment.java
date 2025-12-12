@@ -17,14 +17,16 @@ import com.example.taskplannerapp.data.TaskDbHelper;
 import com.example.taskplannerapp.data.TaskRepository;
 
 import java.util.Calendar;
+import java.util.Locale; // Used for formatting
 import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
 
 public class MoodFragment extends Fragment {
 
     private TextView emojiHappy, emojiNeutral, emojiSad;
+    // 🔥 NEW: References for the average display TextViews
+    private TextView tvAverageResult, tvAverageLabel;
     private TaskRepository taskRepository;
-    // Using an ExecutorService for better thread management than raw new Thread()
     private final ExecutorService executorService = Executors.newSingleThreadExecutor();
 
     @Nullable
@@ -37,98 +39,98 @@ public class MoodFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        // TaskDbHelper initialization is no longer needed directly here, as TaskRepository handles it.
-        // taskRepository initialization
         taskRepository = new TaskRepository(requireContext());
 
+        // Mood selection buttons (IDs assumed correct)
         emojiHappy = view.findViewById(R.id.mood3);
         emojiNeutral = view.findViewById(R.id.mood2);
         emojiSad = view.findViewById(R.id.mood1);
+
+        // 🔥 NEW: Find the result TextViews
+        tvAverageResult = view.findViewById(R.id.averageMoodResult);
+        tvAverageLabel = view.findViewById(R.id.averageMoodText);
 
         emojiHappy.setOnClickListener(v -> saveMood("😊"));
         emojiNeutral.setOnClickListener(v -> saveMood("😐"));
         emojiSad.setOnClickListener(v -> saveMood("😞"));
 
-        // Load data on a background thread immediately
         loadLastWeekAverage();
     }
 
     @Override
     public void onDestroy() {
         super.onDestroy();
-        // Shut down the executor service when the fragment is destroyed
         executorService.shutdown();
+    }
+
+    // Helper to normalize date (midnight)
+    private long normalizeDate(long millis) {
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(millis);
+        c.set(Calendar.HOUR_OF_DAY, 0);
+        c.set(Calendar.MINUTE, 0);
+        c.set(Calendar.SECOND, 0);
+        c.set(Calendar.MILLISECOND, 0);
+        return c.getTimeInMillis();
     }
 
 
     private void saveMood(String moodEmoji) {
-        // FIX: Initialize Calendar inside the method to avoid NullPointerException
-        Calendar calendar = Calendar.getInstance();
-        calendar.set(Calendar.HOUR_OF_DAY, 0);
-        calendar.set(Calendar.MINUTE, 0);
-        calendar.set(Calendar.SECOND, 0);
-        calendar.set(Calendar.MILLISECOND, 0);
-        final long dateMillis = calendar.getTimeInMillis();
+        // 🔥 FIX: Use the normalizeDate helper method
+        final long dateMillis = normalizeDate(System.currentTimeMillis());
 
-        // Safety check
         if (taskRepository == null || getContext() == null) {
             return;
         }
 
-        // Database WRITE operation on a background thread
         executorService.execute(() -> {
-            // New dedicated saveMood method ensures we save to the moods table.
             taskRepository.saveMood(dateMillis, moodEmoji);
 
-            // UI UPDATE (Return to Main Thread)
             if (getActivity() != null) {
                 getActivity().runOnUiThread(() -> {
                     Toast.makeText(getContext(), "Mood saved!", Toast.LENGTH_SHORT).show();
-                    loadLastWeekAverage();
+                    loadLastWeekAverage(); // Recalculate average
                 });
             }
         });
     }
 
     private void loadLastWeekAverage() {
-        // Database READ operation on a background thread
         executorService.execute(() -> {
-            int total = 0;
+            int totalScore = 0;
             int count = 0;
 
-            // Define the range to exclude the current day:
-            Calendar todayCal = Calendar.getInstance();
-            todayCal.set(Calendar.HOUR_OF_DAY, 0);
-            todayCal.set(Calendar.MINUTE, 0);
-            todayCal.set(Calendar.SECOND, 0);
-            todayCal.set(Calendar.MILLISECOND, 0);
+            // Define the range: 7 days up to (but not including) today.
+            long nowNormalized = normalizeDate(System.currentTimeMillis());
 
-            // Upper bound: 1 millisecond before today's midnight (start of today)
-            final long endRange = todayCal.getTimeInMillis() - 1;
-            // Lower bound: Start of 7 days ago (to cover 7 full days)
-            final long startRange = todayCal.getTimeInMillis() - (7L * 24 * 60 * 60 * 1000);
+            // endRange: 1 millisecond before today's midnight (to include only past days)
+            final long endRange = nowNormalized - 1;
 
-            // Use the repository method to get the cursor from the new MOODS table
+            // startRange: 7 full days (7 * 24 * 3600 * 1000 ms) before today's midnight.
+            final long startRange = nowNormalized - (7L * 24 * 60 * 60 * 1000);
+
+            // Safety check
+            if (taskRepository == null) return;
+
+            // Cursor from TaskRepository's MOODS table query
             Cursor cursor = taskRepository.getLastWeekMoodsCursor(startRange, endRange);
 
             while (cursor.moveToNext()) {
-                // Access the new column name (COL_MOOD_EMOJI)
-                // Use getColumnIndexOrThrow for safer access
-                int columnIndex = cursor.getColumnIndexOrThrow(TaskDbHelper.COL_MOOD);
+                // 🔥 CRITICAL FIX: Read the COL_MOOD_EMOJI column from the MOODS table
+                int columnIndex = cursor.getColumnIndexOrThrow(TaskDbHelper.COL_MOOD_EMOJI);
                 String mood = cursor.getString(columnIndex);
 
-                if (mood.equals("😞")) total += 1;
-                else if (mood.equals("😐")) total += 2;
-                else if (mood.equals("😊")) total += 3;
+                if (mood.equals("😞")) totalScore += 1;
+                else if (mood.equals("😐")) totalScore += 2;
+                else if (mood.equals("😊")) totalScore += 3;
 
                 count++;
             }
 
             cursor.close();
 
-            // Switch back to the main thread to update the UI
             if (getActivity() != null) {
-                final int finalTotal = total;
+                final int finalTotal = totalScore;
                 final int finalCount = count;
                 getActivity().runOnUiThread(() -> {
                     showAverage(finalTotal, finalCount);
@@ -138,31 +140,33 @@ public class MoodFragment extends Fragment {
     }
 
     private void showAverage(int total, int count) {
-        // This method is now safely called on the main thread
-        TextView emoji = requireView().findViewById(R.id.averageMoodResult);
-        TextView label = requireView().findViewById(R.id.averageMoodText);
+        // Use the member variables initialized in onViewCreated
+        if (tvAverageResult == null || tvAverageLabel == null) return;
 
         if (count == 0) {
-            emoji.setText("—");
-            label.setText("Last Week Average Mood:");
+            tvAverageResult.setText("—");
+            tvAverageLabel.setText("Last Week Average Mood (No data):");
             return;
         }
 
         float avg = (float) total / count;
         String moodEmoji;
+        String labelText;
 
 
         if (avg >= 2.5) {
             moodEmoji = "😊";
-
+            labelText = "Last 7 days Avg Mood: Happy";
         } else if (avg >= 1.5) {
             moodEmoji = "😐";
-
+            labelText = "Last 7 days Avg Mood: Neutral";
         } else {
             moodEmoji = "😞";
-
+            labelText = " Last 7 days Avg Mood: Sad";
         }
 
-        emoji.setText(moodEmoji);
+        // Display results
+        tvAverageResult.setText(moodEmoji);
+        tvAverageLabel.setText(String.format(Locale.getDefault(), "%s (%d days)", labelText, count));
     }
 }

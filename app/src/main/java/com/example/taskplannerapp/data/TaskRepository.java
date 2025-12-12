@@ -33,9 +33,9 @@ public class TaskRepository {
     }
 
     // --------------------------------------------------------------
-    // INSERT
+    // INSERT (FIXED to set the auto-generated ID)
     // --------------------------------------------------------------
-    public long insertTask(Task task) {
+    public void insertTask(Task task) { // Changed return type from long to void
 
         SQLiteDatabase db = dbHelper.getWritableDatabase();
 
@@ -45,20 +45,45 @@ public class TaskRepository {
         values.put(TaskDbHelper.COL_TIME, task.getTime());
         values.put(TaskDbHelper.COL_IS_DONE, task.isDone() ? 1 : 0);
 
-        // 🔥 IMPORTANT FIX
         long normalizedDate = normalizeDate(task.getDateMillis());
         values.put(TaskDbHelper.COL_DATE, normalizedDate);
 
         values.put(TaskDbHelper.COL_MOOD, task.getMood());
 
-        return db.insert(TaskDbHelper.TABLE_TASKS, null, values);
+        // 🔥 FIX: Capture the auto-generated ID and set it on the Task object
+        long newRowId = db.insert(TaskDbHelper.TABLE_TASKS, null, values);
+        if (newRowId > 0) {
+            task.setId(newRowId);
+        }
     }
 
     // --------------------------------------------------------------
-    // SELECT by DATE (must use normalized date)
+    // UPDATE (NEW METHOD for editing existing tasks)
+    // --------------------------------------------------------------
+    public int updateTask(Task task) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+
+        ContentValues values = new ContentValues();
+        values.put(TaskDbHelper.COL_TITLE, task.getTitle());
+        values.put(TaskDbHelper.COL_DETAILS, task.getDetails());
+        values.put(TaskDbHelper.COL_TIME, task.getTime());
+        values.put(TaskDbHelper.COL_IS_DONE, task.isDone() ? 1 : 0);
+        values.put(TaskDbHelper.COL_DATE, normalizeDate(task.getDateMillis()));
+        values.put(TaskDbHelper.COL_MOOD, task.getMood());
+
+        // Update the row based on its ID
+        return db.update(
+                TaskDbHelper.TABLE_TASKS,
+                values,
+                TaskDbHelper.COL_ID + "=?",
+                new String[]{String.valueOf(task.getId())}
+        );
+    }
+
+    // --------------------------------------------------------------
+    // SELECT by DATE
     // --------------------------------------------------------------
     public List<Task> getTasksForDate(long dateMillis) {
-
         long normalizedDate = normalizeDate(dateMillis);
 
         List<Task> list = new ArrayList<>();
@@ -73,6 +98,7 @@ public class TaskRepository {
                 TaskDbHelper.COL_TIME + " ASC"
         );
 
+        // Uses the correct Task constructor to create objects from the database row
         while (cursor.moveToNext()) {
             list.add(new Task(
                     cursor.getLong(cursor.getColumnIndexOrThrow(TaskDbHelper.COL_ID)),
@@ -89,8 +115,8 @@ public class TaskRepository {
     }
 
     // --------------------------------------------------------------
-    // MOOD SAVE
-    // --------------------------------------------------------------
+    // MOOD SAVE (Saves to the dedicated TABLE_MOODS)
+    // ----------------------------------------------------------------
     public void saveMood(long dateMillis, String moodEmoji) {
 
         long normalized = normalizeDate(dateMillis);
@@ -101,6 +127,7 @@ public class TaskRepository {
         values.put(TaskDbHelper.COL_DATE, normalized);
         values.put(TaskDbHelper.COL_MOOD_EMOJI, moodEmoji);
 
+        // Uses CONFLICT_REPLACE to ensure only one mood is saved per day
         db.insertWithOnConflict(
                 TaskDbHelper.TABLE_MOODS,
                 null,
@@ -110,12 +137,13 @@ public class TaskRepository {
     }
 
     // --------------------------------------------------------------
-    // LAST WEEK MOODS
+    // LAST WEEK MOODS (Reads from TABLE_MOODS)
     // --------------------------------------------------------------
     public Cursor getLastWeekMoodsCursor(long weekAgo, long now) {
         SQLiteDatabase db = dbHelper.getReadableDatabase();
         return db.query(
                 TaskDbHelper.TABLE_MOODS,
+                // Only selecting the necessary column (COL_MOOD_EMOJI)
                 new String[]{TaskDbHelper.COL_MOOD_EMOJI},
                 TaskDbHelper.COL_DATE + " BETWEEN ? AND ?",
                 new String[]{String.valueOf(weekAgo), String.valueOf(now)},
