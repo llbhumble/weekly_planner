@@ -6,6 +6,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -15,7 +16,6 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.taskplannerapp.R;
 import com.example.taskplannerapp.data.TaskRepository;
-import com.example.taskplannerapp.utils.WeekUtils;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -181,5 +181,16 @@ public class TaskFragment extends Fragment implements VerticalWeekAdapter.OnDayC
 
         // 🔥 OPEN SLIDE-UP BOTTOM SHEET ON CLICK
         openAddTaskSheet(day.getDateMillis());
+    }
+
+
+
+    @Override
+    public void onTaskSaved() {
+        // 1. Reloads the week data (to update the selected day highlight/state)
+
+
+        // 2. Shows the confirmation message to the user
+        Toast.makeText(requireContext(), "New task saved!", Toast.LENGTH_SHORT).show();
     }
 }

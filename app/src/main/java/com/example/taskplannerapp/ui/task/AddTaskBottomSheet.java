@@ -9,6 +9,8 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.app.TimePickerDialog;
+import android.widget.Toast;
+
 import java.util.Calendar;
 
 import androidx.annotation.NonNull;
@@ -119,7 +121,9 @@ public class AddTaskBottomSheet extends BottomSheetDialogFragment {
         String details = etDetails.getText().toString().trim();
         String time    = etTime.getText().toString().trim();
 
-        
+        Toast.makeText(requireContext(), "New task saved!", Toast.LENGTH_SHORT).show();
+
+
         if (TextUtils.isEmpty(title)) {
             etTitle.setError("Title required");
             return;

@@ -23,6 +23,8 @@ public class VerticalWeekAdapter extends RecyclerView.Adapter<VerticalWeekAdapte
 
     public interface OnDayClickListener {
         void onDayClick(WeekDayVertical day);
+
+        void onTaskSaved();
     }
 
     private final Context context;
