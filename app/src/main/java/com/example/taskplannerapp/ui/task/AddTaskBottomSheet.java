@@ -11,6 +11,7 @@ import android.widget.TextView;
 import android.app.TimePickerDialog;
 import android.widget.Toast;
 
+import java.text.SimpleDateFormat;
 import java.util.Calendar;
 
 import androidx.annotation.NonNull;
@@ -32,37 +33,28 @@ public class AddTaskBottomSheet extends BottomSheetDialogFragment {
     private EditText etTitle, etDetails, etTime;
     private TextView tvSelectedDate;
     private Button btnSave;
+    private Runnable onSavedListener;
 
     // ---------------------------------------------------
     //   CREATE INSTANCE OF BOTTOM SHEET (SAFE METHOD)
     // ---------------------------------------------------
-    public static AddTaskBottomSheet newInstance(long dateMillis,
-                                                 TaskRepository repo,
-                                                 Runnable callback) {
-
-        AddTaskBottomSheet sheet = new AddTaskBottomSheet();
-
-        Bundle args = new Bundle();
-        args.putLong(ARG_DATE, dateMillis);
-        sheet.setArguments(args);
-
-        sheet.repo = repo;
-        sheet.onSavedCallback = callback;
-
-        return sheet;
+    public static AddTaskBottomSheet newInstance(long dateMillis) {
+        AddTaskBottomSheet s = new AddTaskBottomSheet();
+        Bundle b = new Bundle();
+        b.putLong(ARG_DATE, dateMillis);
+        s.setArguments(b);
+        return s;
     }
 
-    // ---------------------------------------------------
-    // FORCE MATERIAL SLIDE-UP STYLE
-    // ---------------------------------------------------
+    public void setOnSavedListener(Runnable r) { this.onSavedListener = r; }
+
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        dateMillis = getArguments().getLong(ARG_DATE);
-
-        // This FIXES slide-up animation
-        setStyle(STYLE_NORMAL, R.style.AppBottomSheetTheme);
+        dateMillis = requireArguments().getLong(ARG_DATE);
+        repo = new TaskRepository(requireContext());
     }
+
 
     @Nullable
     @Override
@@ -79,21 +71,23 @@ public class AddTaskBottomSheet extends BottomSheetDialogFragment {
         etTitle   = view.findViewById(R.id.etTaskTitle);
         etDetails = view.findViewById(R.id.etTaskDetails);
         etTime    = view.findViewById(R.id.etTaskTime);
+        tvSelectedDate = view.findViewById(R.id.tvSelectedDate);
+        btnSave = view.findViewById(R.id.btnSaveTask);
 
         etTime.setFocusable(false);
         etTime.setOnClickListener(v -> openTimePicker());
 
-        tvSelectedDate = view.findViewById(R.id.tvSelectedDate);
+
         long displayDate = (dateMillis == 0) ? System.currentTimeMillis() : dateMillis;
 
         tvSelectedDate.setText(
-                new java.text.SimpleDateFormat("dd MMM yyyy").format(displayDate)
+                new SimpleDateFormat("dd MMM yyyy").format(displayDate)
         );
 
 
 
-        btnSave = view.findViewById(R.id.btnSaveTask);
-        btnSave.setOnClickListener(v -> saveTask());
+
+        btnSave.setOnClickListener(v -> onSaveClicked());
 
         return view;
     }
@@ -116,23 +110,22 @@ public class AddTaskBottomSheet extends BottomSheetDialogFragment {
         dialog.show();
     }
 
-    private void saveTask() {
-        String title   = etTitle.getText().toString().trim();
+    private void onSaveClicked() {
+        String title = etTitle.getText().toString().trim();
         String details = etDetails.getText().toString().trim();
-        String time    = etTime.getText().toString().trim();
-
-        Toast.makeText(requireContext(), "New task saved!", Toast.LENGTH_SHORT).show();
-
+        String time = etTime.getText().toString().trim();
 
         if (TextUtils.isEmpty(title)) {
             etTitle.setError("Title required");
             return;
         }
 
+        // Create Task. TaskRepository.insertTask normalizes the date.
         Task task = new Task(title, details, time, false, dateMillis, "");
         repo.insertTask(task);
 
-        if (onSavedCallback != null) onSavedCallback.run();
+
+        if (onSavedListener != null) onSavedListener.run();
 
         dismiss();
     }

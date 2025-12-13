@@ -7,6 +7,7 @@ public class WeekDayVertical {
     private long dateMillis;
     private boolean isSelected;
 
+
     public WeekDayVertical(String dayName, String dateString, long dateMillis, boolean isSelected) {
         this.dayName = dayName;
         this.dateString = dateString;
