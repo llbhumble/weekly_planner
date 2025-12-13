@@ -1,7 +1,6 @@
 package com.example.taskplannerapp.ui.task;
 
-import android.app.AlertDialog;
-import android.content.Context;
+import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -16,86 +15,105 @@ import com.example.taskplannerapp.R;
 import com.example.taskplannerapp.data.Task;
 import com.example.taskplannerapp.data.TaskRepository;
 
+import java.util.Calendar;
 import java.util.List;
 
-public class VerticalWeekAdapter extends RecyclerView.Adapter<VerticalWeekAdapter.ViewHolder> {
+public class VerticalWeekAdapter
+        extends RecyclerView.Adapter<VerticalWeekAdapter.ViewHolder> {
 
-    public interface OnAddClickListener {
-        void onAddRequested(long dateMillis);
+    private final List<WeekDayVertical> week;
+    private final TaskRepository repository;
+    private final OnDayClickListener listener;
+
+    public interface OnDayClickListener {
+        void onDayClick(long dateMillis);
     }
 
-    private final Context context;
-    private List<WeekDayVertical> week;
-    private final TaskRepository repo;
-    private final OnAddClickListener addListener;
-    RecyclerView recyclerDailyTasks;
-    public VerticalWeekAdapter(Context context,
-                               List<WeekDayVertical> week,
-                               TaskRepository repo,
-                               OnAddClickListener addListener) {
-        this.context = context;
+    public VerticalWeekAdapter(
+            List<WeekDayVertical> week,
+            TaskRepository repository,
+            OnDayClickListener listener
+    ) {
         this.week = week;
-        this.repo = repo;
-        this.addListener = addListener;
+        this.repository = repository;
+        this.listener = listener;
     }
 
     @NonNull
     @Override
-    public VerticalWeekAdapter.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View v = LayoutInflater.from(context).inflate(R.layout.item_week_vertical, parent, false);
-        return new ViewHolder(v);
+    public ViewHolder onCreateViewHolder(
+            @NonNull ViewGroup parent,
+            int viewType
+    ) {
+        View view = LayoutInflater.from(parent.getContext())
+                .inflate(R.layout.item_week_vertical, parent, false);
+        return new ViewHolder(view);
     }
 
     @Override
-    public void onBindViewHolder(@NonNull VerticalWeekAdapter.ViewHolder holder, int position) {
+    public void onBindViewHolder(
+            @NonNull ViewHolder holder,
+            int position
+    ) {
         WeekDayVertical day = week.get(position);
+
         holder.tvDayName.setText(day.getDayName());
         holder.tvDate.setText(day.getDateString());
 
-        // load tasks for this date
-        List<Task> tasksForDay =
-                repo.getTasksForDate(day.getDateMillis());
+        long today = todayMillis();
+        boolean isPast = day.getDateMillis() < today;
 
+        // ---------- PAST DAY HANDLING ----------
+        if (isPast) {
+            holder.container.setAlpha(0.35f);
+            holder.container.setClickable(false);
+            holder.recyclerDailyTasks.setVisibility(View.GONE);
+        } else {
+            holder.container.setAlpha(1f);
+            holder.recyclerDailyTasks.setVisibility(View.VISIBLE);
+
+            holder.container.setOnClickListener(v ->
+                    listener.onDayClick(day.getDateMillis())
+            );
+        }
+
+        // ---------- DAILY TASK LIST ----------
+        List<Task> tasks = repository.getTasksForDate(day.getDateMillis());
         DailyTaskAdapter dailyAdapter =
-                new DailyTaskAdapter(tasksForDay, repo);
+                new DailyTaskAdapter(holder.itemView.getContext(), tasks, repository);
 
-        holder.recyclerDaily.setAdapter(dailyAdapter);
-
-        // set up the inner recycler
-        dailyAdapter = new DailyTaskAdapter(tasksForDay,repo);
-        holder.recyclerDaily.setLayoutManager(new LinearLayoutManager(context));
-        holder.recyclerDaily.setAdapter(dailyAdapter);
-
-        // make the header clickable to request adding a task
-        holder.container.setOnClickListener(v -> {
-            if (addListener != null) addListener.onAddRequested(day.getDateMillis());
-        });
+        holder.recyclerDailyTasks.setLayoutManager(
+                new LinearLayoutManager(holder.itemView.getContext())
+        );
+        holder.recyclerDailyTasks.setAdapter(dailyAdapter);
     }
 
     @Override
     public int getItemCount() {
-        return week == null ? 0 : week.size();
-    }
-
-    public void updateWeek(List<WeekDayVertical> newWeek) {
-        this.week = newWeek;
-        notifyDataSetChanged();
+        return week.size();
     }
 
     static class ViewHolder extends RecyclerView.ViewHolder {
 
         LinearLayout container;
         TextView tvDayName, tvDate;
-        RecyclerView recyclerDaily;
+        RecyclerView recyclerDailyTasks;
 
         ViewHolder(@NonNull View itemView) {
             super(itemView);
             container = itemView.findViewById(R.id.container_day_vertical);
             tvDayName = itemView.findViewById(R.id.tvDayNameVertical);
             tvDate = itemView.findViewById(R.id.tvDateVertical);
-            recyclerDaily = itemView.findViewById(R.id.recycler_daily_tasks);
-            // optimize nested recycler:
-            recyclerDaily.setNestedScrollingEnabled(false);
+            recyclerDailyTasks = itemView.findViewById(R.id.recycler_daily_tasks);
         }
+    }
+
+    private long todayMillis() {
+        Calendar c = Calendar.getInstance();
+        c.set(Calendar.HOUR_OF_DAY, 0);
+        c.set(Calendar.MINUTE, 0);
+        c.set(Calendar.SECOND, 0);
+        c.set(Calendar.MILLISECOND, 0);
+        return c.getTimeInMillis();
     }
 }

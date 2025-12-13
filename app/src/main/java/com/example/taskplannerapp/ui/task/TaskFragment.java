@@ -5,99 +5,110 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.TextView;
+
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.taskplannerapp.R;
-import com.example.taskplannerapp.data.Task;
 import com.example.taskplannerapp.data.TaskRepository;
 import com.example.taskplannerapp.utils.WeekUtils;
 
 import java.util.Calendar;
-import java.util.List;
 
-public class TaskFragment extends Fragment implements VerticalWeekAdapter.OnAddClickListener {
+public class TaskFragment extends Fragment {
 
-    private RecyclerView recyclerWeek;
-    private VerticalWeekAdapter weekAdapter;
-    private TaskRepository repo;
     private TextView tvSelectedDate;
+    private Button btnChooseDate;
+    private RecyclerView recyclerWeekVertical;
 
-    // currently selected date (used to produce the week containing this date)
-    private Calendar selectedCal;
+    private VerticalWeekAdapter weekAdapter;
+    private TaskRepository repository;
 
-    public TaskFragment() { /* empty */ }
+    private long selectedDateMillis;
 
-    @Nullable
     @Override
-    public View onCreateView(@NonNull LayoutInflater inflater,
-                             @Nullable ViewGroup container,
-                             @Nullable Bundle savedInstanceState) {
+    public View onCreateView(
+            @NonNull LayoutInflater inflater,
+            ViewGroup container,
+            Bundle savedInstanceState
+    ) {
+        View view = inflater.inflate(R.layout.fragment_task, container, false);
 
-        View root = inflater.inflate(R.layout.fragment_task, container, false);
-        recyclerWeek = root.findViewById(R.id.recycler_week_vertical);
-        tvSelectedDate = root.findViewById(R.id.tvSelectedDate);
-        View btnChooseDate = root.findViewById(R.id.btnChooseDate);
+        tvSelectedDate = view.findViewById(R.id.tvSelectedDate);
+        btnChooseDate = view.findViewById(R.id.btnChooseDate);
+        recyclerWeekVertical = view.findViewById(R.id.recycler_week_vertical);
 
-        repo = new TaskRepository(requireContext());
-        selectedCal = Calendar.getInstance();
+        repository = new TaskRepository(requireContext());
 
-        recyclerWeek.setLayoutManager(new LinearLayoutManager(getContext()));
-        // initial week build & adapter
-        weekAdapter = new VerticalWeekAdapter(requireContext(), WeekUtils.getWeekForDate(selectedCal), repo, this);
-        recyclerWeek.setAdapter(weekAdapter);
+        recyclerWeekVertical.setLayoutManager(new LinearLayoutManager(getContext()));
 
-        // show the selected date text (full)
-        updateSelectedDateText(selectedCal);
+        // Default → today
+        Calendar today = Calendar.getInstance();
+        selectedDateMillis = normalize(today);
 
-        // date picker
-        if (btnChooseDate != null) {
-            btnChooseDate.setOnClickListener(v -> openDatePicker());
-        }
+        loadWeek(today);
 
-        return root;
+        btnChooseDate.setOnClickListener(v -> openDatePicker());
+
+        return view;
     }
 
     private void openDatePicker() {
-        Calendar now = Calendar.getInstance();
+        Calendar today = Calendar.getInstance();
+
         DatePickerDialog dialog = new DatePickerDialog(
-                requireContext(),
-                (view, y, m, d) -> {
-                    selectedCal.set(y, m, d);
-                    // rebuild week and refresh adapter
-                    refreshWeek();
-                    updateSelectedDateText(selectedCal);
+                getContext(),
+                (view, year, month, dayOfMonth) -> {
+                    Calendar selected = Calendar.getInstance();
+                    selected.set(year, month, dayOfMonth);
+                    selectedDateMillis = normalize(selected);
+                    loadWeek(selected);
                 },
-                now.get(Calendar.YEAR),
-                now.get(Calendar.MONTH),
-                now.get(Calendar.DAY_OF_MONTH)
+                today.get(Calendar.YEAR),
+                today.get(Calendar.MONTH),
+                today.get(Calendar.DAY_OF_MONTH)
         );
+
+        // ✅ DISABLE PAST DAYS (TASK PAGE ONLY)
+        dialog.getDatePicker().setMinDate(normalize(Calendar.getInstance()));
+
         dialog.show();
     }
 
-    private void updateSelectedDateText(Calendar c) {
-        java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("dd MMM yyyy • EEEE");
-        tvSelectedDate.setText(sdf.format(c.getTime()));
+    private void loadWeek(Calendar baseDate) {
+        weekAdapter = new VerticalWeekAdapter(
+                WeekUtils.getWeekForDate(baseDate),
+                repository,
+                this::openAddTaskBottomSheet
+        );
+
+        recyclerWeekVertical.setAdapter(weekAdapter);
+        updateHeader(baseDate);
     }
 
-    private void refreshWeek() {
-        List<WeekDayVertical> week = WeekUtils.getWeekForDate(selectedCal);
-        weekAdapter.updateWeek(week);
+    private void updateHeader(Calendar c) {
+        String text = c.get(Calendar.DAY_OF_MONTH) + " "
+                + c.getDisplayName(Calendar.MONTH, Calendar.SHORT, getResources().getConfiguration().locale)
+                + " " + c.get(Calendar.YEAR);
+
+        tvSelectedDate.setText(text);
     }
 
-    // Interface from VerticalWeekAdapter: user wants to add a task to a particular day
-    @Override
-    public void onAddRequested(long dateMillis) {
-        // open bottom sheet to add task for this day
+    private void openAddTaskBottomSheet(long dateMillis) {
         AddTaskBottomSheet sheet = AddTaskBottomSheet.newInstance(dateMillis);
-        sheet.setOnSavedListener(() -> {
-            // when saved, refresh the week (this will reload tasks for each day)
-            refreshWeek();
-        });
-        sheet.show(getParentFragmentManager(), "AddTaskSheet");
+        sheet.setOnSavedListener(() -> loadWeek(Calendar.getInstance()));
+        sheet.show(getParentFragmentManager(), "AddTask");
+    }
+
+    private long normalize(Calendar c) {
+        c.set(Calendar.HOUR_OF_DAY, 0);
+        c.set(Calendar.MINUTE, 0);
+        c.set(Calendar.SECOND, 0);
+        c.set(Calendar.MILLISECOND, 0);
+        return c.getTimeInMillis();
     }
 }
