@@ -181,4 +181,16 @@ public class TaskRepository {
                 new String[]{String.valueOf(id)}
         );
     }
+    public Cursor getTasksBetweenDates(long start, long end) {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+
+        return db.query(
+                TaskDbHelper.TABLE_TASKS,
+                null,
+                TaskDbHelper.COL_DATE + " BETWEEN ? AND ?",
+                new String[]{String.valueOf(start), String.valueOf(end)},
+                null, null, null
+        );
+    }
+
 }

@@ -7,6 +7,7 @@ import androidx.fragment.app.Fragment;
 import android.os.Bundle;
 import android.view.MenuItem;
 
+import com.example.taskplannerapp.ui.analytics.AnalyticsFragment;
 import com.example.taskplannerapp.ui.home.HomeFragment;
 import com.example.taskplannerapp.ui.mood.MoodFragment;
 import com.example.taskplannerapp.ui.task.TaskFragment;
@@ -37,6 +38,8 @@ public class MainActivity extends AppCompatActivity {
                 selected = new TaskFragment();
             } else if (id==R.id.nav_mood){
                 selected=new MoodFragment();
+            }else if (id == R.id.nav_analytics){
+                selected=new AnalyticsFragment();
             }
 
 

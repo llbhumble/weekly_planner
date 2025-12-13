@@ -14,14 +14,21 @@
     <fragment
         android:id="@+id/taskFragment"
         android:name="com.example.taskplannerapp.ui.task.TaskFragment"
-        android:label="Home"
+        android:label="Task"
         tools:layout="@layout/fragment_task" />
 
     <fragment
         android:id="@+id/moodFragment"
         android:name="com.example.taskplannerapp.ui.mood.MoodFragment"
-        android:label="Home"
+        android:label="Mood"
         tools:layout="@layout/fragment_mood" />
+
+    <fragment
+        android:id="@+id/analyticsFragment"
+        android:name="com.example.taskplannerapp.ui.analytics.AnalyticsFragment"
+        android:label="Analytics"
+        tools:layout="@layout/fragment_analytics" />
+
 
 
 
