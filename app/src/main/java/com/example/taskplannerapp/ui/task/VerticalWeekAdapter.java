@@ -1,5 +1,6 @@
 package com.example.taskplannerapp.ui.task;
 
+import android.app.AlertDialog;
 import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -27,7 +28,7 @@ public class VerticalWeekAdapter extends RecyclerView.Adapter<VerticalWeekAdapte
     private List<WeekDayVertical> week;
     private final TaskRepository repo;
     private final OnAddClickListener addListener;
-
+    RecyclerView recyclerDailyTasks;
     public VerticalWeekAdapter(Context context,
                                List<WeekDayVertical> week,
                                TaskRepository repo,
@@ -52,10 +53,16 @@ public class VerticalWeekAdapter extends RecyclerView.Adapter<VerticalWeekAdapte
         holder.tvDate.setText(day.getDateString());
 
         // load tasks for this date
-        List<Task> tasksForDay = repo.getTasksForDate(day.getDateMillis());
+        List<Task> tasksForDay =
+                repo.getTasksForDate(day.getDateMillis());
+
+        DailyTaskAdapter dailyAdapter =
+                new DailyTaskAdapter(tasksForDay, repo);
+
+        holder.recyclerDaily.setAdapter(dailyAdapter);
 
         // set up the inner recycler
-        DailyTaskAdapter dailyAdapter = new DailyTaskAdapter(context, tasksForDay);
+        dailyAdapter = new DailyTaskAdapter(tasksForDay,repo);
         holder.recyclerDaily.setLayoutManager(new LinearLayoutManager(context));
         holder.recyclerDaily.setAdapter(dailyAdapter);
 
@@ -76,6 +83,7 @@ public class VerticalWeekAdapter extends RecyclerView.Adapter<VerticalWeekAdapte
     }
 
     static class ViewHolder extends RecyclerView.ViewHolder {
+
         LinearLayout container;
         TextView tvDayName, tvDate;
         RecyclerView recyclerDaily;
