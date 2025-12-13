@@ -100,7 +100,11 @@ public class TaskFragment extends Fragment {
 
     private void openAddTaskBottomSheet(long dateMillis) {
         AddTaskBottomSheet sheet = AddTaskBottomSheet.newInstance(dateMillis);
-        sheet.setOnSavedListener(() -> loadWeek(Calendar.getInstance()));
+        sheet.setOnSavedListener(() -> {
+            Calendar c = Calendar.getInstance();
+            c.setTimeInMillis(selectedDateMillis);
+            loadWeek(c);
+        });
         sheet.show(getParentFragmentManager(), "AddTask");
     }
 
