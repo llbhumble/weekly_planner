@@ -47,6 +47,8 @@ dependencies {
     // --- NEW DEPENDENCY FOR WRAPPING LAYOUT ---
     // This allows RecyclerView to lay out items horizontally and wrap to the next line.
     implementation("com.google.android.flexbox:flexbox:3.0.0")
+    implementation(libs.navigation.fragment)
+    implementation(libs.navigation.ui)
 
     // Testing Libraries
     testImplementation(libs.junit)

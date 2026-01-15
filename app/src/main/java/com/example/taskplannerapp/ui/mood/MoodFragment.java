@@ -69,21 +69,19 @@ public class MoodFragment extends Fragment {
         executor.shutdown();
     }
 
-    // --------------------------------------------------
-    // MOOD CLICK HANDLER (CHECK IF ALREADY SAVED)
-    // --------------------------------------------------
+    // ---------------------------
+    // Mood input logic
+    // ---------------------------
+
     private void onMoodClicked(String emoji) {
         long today = normalizeDate(System.currentTimeMillis());
 
         executor.execute(() -> {
-            Cursor c = repository.getLastWeekMoodsCursor(today, today);
+            boolean exists = repository.hasMoodForDate(today);
 
-            boolean alreadySaved = c.moveToFirst();
-            c.close();
-
-            if (alreadySaved) {
+            if (exists) {
                 requireActivity().runOnUiThread(() ->
-                        showConfirmDialog(emoji, today)
+                        showConfirmDialog(today, emoji)
                 );
             } else {
                 saveMood(today, emoji);
@@ -91,45 +89,51 @@ public class MoodFragment extends Fragment {
         });
     }
 
-    // --------------------------------------------------
-    // CONFIRM DIALOG
-    // --------------------------------------------------
-    private void showConfirmDialog(String emoji, long dateMillis) {
+    private void showConfirmDialog(long date, String emoji) {
         new AlertDialog.Builder(requireContext())
                 .setTitle("Change Mood?")
-                .setMessage("You already selected today's mood.\nDo you want to change it?")
-                .setPositiveButton("Yes", (d, w) ->
-                        saveMood(dateMillis, emoji))
+                .setMessage("You already saved today's mood. Do you want to change it?")
+                .setPositiveButton("Yes", (d, w) -> saveMood(date, emoji))
                 .setNegativeButton("No", null)
                 .show();
     }
 
-    // --------------------------------------------------
-    // SAVE MOOD
-    // --------------------------------------------------
-    private void saveMood(long dateMillis, String emoji) {
+    private void saveMood(long date, String emoji) {
         executor.execute(() -> {
-            repository.saveMood(dateMillis, emoji);
+            repository.saveMood(date, emoji);
 
             requireActivity().runOnUiThread(() -> {
-                Toast.makeText(getContext(), "Mood saved!", Toast.LENGTH_SHORT).show();
+                Toast.makeText(getContext(), "Mood saved", Toast.LENGTH_SHORT).show();
                 loadLastWeekAverage();
             });
         });
     }
 
-    // --------------------------------------------------
-    // LOAD LAST WEEK AVERAGE
-    // --------------------------------------------------
+    // ---------------------------
+    // Average mood (LAST WEEK)
+    // ---------------------------
+
     private void loadLastWeekAverage() {
         executor.execute(() -> {
+
+            Calendar cal = Calendar.getInstance();
+            normalizeCalendar(cal);
+
+            // Move to start of THIS week
+            cal.set(Calendar.DAY_OF_WEEK, Calendar.MONDAY);
+
+            // Move to LAST week
+            cal.add(Calendar.WEEK_OF_YEAR, -1);
+            long start = cal.getTimeInMillis();
+
+            // End = Sunday of last week
+            cal.add(Calendar.DAY_OF_WEEK, 6);
+            long end = cal.getTimeInMillis() + (24 * 60 * 60 * 1000 - 1);
+
+            Cursor cursor = repository.getLastWeekMoodsCursor(start, end);
+
             int total = 0;
             int count = 0;
-
-            long today = normalizeDate(System.currentTimeMillis());
-            long start = today - (7L * 24 * 60 * 60 * 1000);
-
-            Cursor cursor = repository.getLastWeekMoodsCursor(start, today - 1);
 
             while (cursor.moveToNext()) {
                 String mood = cursor.getString(
@@ -153,13 +157,10 @@ public class MoodFragment extends Fragment {
         });
     }
 
-    // --------------------------------------------------
-    // SHOW AVERAGE RESULT
-    // --------------------------------------------------
     private void showAverage(int total, int count) {
         if (count == 0) {
             tvAverageResult.setText("—");
-            tvAverageLabel.setText("Last 7 days mood (No data)");
+            tvAverageLabel.setText("Last Week Avg Mood (No data)");
             return;
         }
 
@@ -168,34 +169,38 @@ public class MoodFragment extends Fragment {
         String emoji;
         String label;
 
-        if (avg >= 2.5f) {
+        if (avg >= 2.5) {
             emoji = "😊";
-            label = "Happy";
-        } else if (avg >= 1.5f) {
+            label = "Last Week Avg Mood: Happy";
+        } else if (avg >= 1.5) {
             emoji = "😐";
-            label = "Neutral";
+            label = "Last Week Avg Mood: Neutral";
         } else {
             emoji = "😞";
-            label = "Sad";
+            label = "Last Week Avg Mood: Sad";
         }
 
         tvAverageResult.setText(emoji);
         tvAverageLabel.setText(
-                String.format(Locale.getDefault(),
-                        "Last 7 days Avg Mood: %s (%d days)", label, count)
+                String.format(Locale.getDefault(), "%s (%d days)", label, count)
         );
     }
 
-    // --------------------------------------------------
-    // DATE NORMALIZATION
-    // --------------------------------------------------
+    // ---------------------------
+    // Helpers
+    // ---------------------------
+
     private long normalizeDate(long millis) {
         Calendar c = Calendar.getInstance();
         c.setTimeInMillis(millis);
+        normalizeCalendar(c);
+        return c.getTimeInMillis();
+    }
+
+    private void normalizeCalendar(Calendar c) {
         c.set(Calendar.HOUR_OF_DAY, 0);
         c.set(Calendar.MINUTE, 0);
         c.set(Calendar.SECOND, 0);
         c.set(Calendar.MILLISECOND, 0);
-        return c.getTimeInMillis();
     }
 }
